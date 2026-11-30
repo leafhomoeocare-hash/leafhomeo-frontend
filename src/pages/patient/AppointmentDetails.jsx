@@ -191,7 +191,7 @@ export default function AppointmentDetails() {
       Swal.fire({
         icon: "error",
         title: "Error",
-        text: "Something went wrong. Please try again.",
+        text: err.response?.data?.message || "Something went wrong. Please try again.",
         confirmButtonColor: "#10b981"
       });
     } finally {

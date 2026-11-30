@@ -72,12 +72,30 @@ export default function BookAnyDoctor() {
         setError(response.message || "Failed to book appointment");
       }
     } catch (err) {
-      Swal.fire({
-        icon: "error",
-        title: "Error",
-        text: err.response?.data?.message || "Something went wrong. Please try again.",
-        confirmButtonColor: "#10b981"
-      });
+      const status = err.response?.status;
+      const message = err.response?.data?.message || "";
+
+      if (status === 403 || /verify your mobile/i.test(message)) {
+        const result = await Swal.fire({
+          icon: "warning",
+          title: "Mobile Verification Required",
+          html: "Please verify your mobile number to book an appointment.<br/><span class='text-sm text-gray-500'>You will receive important updates and consultation reminders on your verified number.</span>",
+          showCancelButton: true,
+          confirmButtonText: "Verify Now",
+          cancelButtonText: "Later",
+          confirmButtonColor: "#10b981"
+        });
+        if (result.isConfirmed) {
+          navigate("/patient/profile/edit");
+        }
+      } else {
+        Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: message || "Something went wrong. Please try again.",
+          confirmButtonColor: "#10b981"
+        });
+      }
     } finally {
       setBookingLoading(false);
     }

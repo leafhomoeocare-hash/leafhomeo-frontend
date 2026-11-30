@@ -435,6 +435,49 @@ export default function EditProfile() {
       setSaving(true);
       setError(null);
 
+      // If a new mobile number was entered but not verified, require OTP verification first
+      const pendingMobileDigits = (newMobile || "").replace(/\D/g, "");
+      const currentMobileDigits = (formData.mobile || "").replace(/\D/g, "");
+      const hasUnverifiedMobile =
+        isChangingPhone && pendingMobileDigits && pendingMobileDigits !== currentMobileDigits;
+
+      if (hasUnverifiedMobile) {
+        // Auto-send OTP if not already sent
+        if (!phoneOtpSent) {
+          try {
+            const otpRes = await sendPhoneOTP({ mobile: newMobile });
+            if (otpRes.status === 1) {
+              setPhoneOtpSent(true);
+              setPhoneCooldown(60);
+              if (otpRes.data?.formattedMobile) {
+                setNewMobile(otpRes.data.formattedMobile);
+              }
+            }
+          } catch (otpErr) {
+            // continue to warning anyway
+          }
+        }
+
+        const result = await Swal.fire({
+          icon: "warning",
+          title: "Verify Mobile Number",
+          html: "You changed your mobile number. Please verify it with OTP to save your profile.<br/><span class='text-sm text-gray-500'>Or cancel the number change to save with your existing number.</span>",
+          showCancelButton: true,
+          confirmButtonText: "Verify Now",
+          cancelButtonText: "Cancel Number Change",
+          confirmButtonColor: "#10b981",
+          cancelButtonColor: "#6b7280"
+        });
+
+        if (result.isConfirmed) {
+          document.getElementById("mobile-change-section")?.scrollIntoView({ behavior: "smooth", block: "center" });
+          setSaving(false);
+          return;
+        }
+        // User chose to cancel the number change - save with existing number
+        handleCancelChangePhone();
+      }
+
       const formDataToSend = new FormData();
       Object.keys(formData).forEach(key => {
         if (formData[key] !== null && formData[key] !== undefined) {
@@ -767,7 +810,7 @@ export default function EditProfile() {
                 </div>
               ) : (
                 /* Mobile Change & Verification Active Mode */
-                <div className="space-y-3">
+                <div id="mobile-change-section" className="space-y-3">
                   <div className="relative">
                     <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                     <input

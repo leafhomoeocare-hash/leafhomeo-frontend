@@ -7,7 +7,7 @@ import {
   sendEmailOTP,
   updateEmail,
   sendPhoneOTP,
-  updateMobile
+  verifyPhoneOTP
 } from "../../api/authApi";
 import { getImageUrl } from "../../utils/imageHelper";
 import Swal from "sweetalert2";
@@ -375,13 +375,13 @@ export default function EditProfile() {
 
     try {
       setPhoneLoading(true);
-      const res = await updateMobile({
+      const res = await verifyPhoneOTP({
         mobile: targetMobile,
         otp: phoneOtp.trim()
       });
 
       if (res.status === 1) {
-        const updatedNum = res.data?.mobile || targetMobile;
+        const updatedNum = res.data?.mobile || res.data?.formattedMobile || targetMobile;
         setFormData(prev => ({ ...prev, mobile: updatedNum }));
         setIsPhoneVerified(true);
         setIsChangingPhone(false);

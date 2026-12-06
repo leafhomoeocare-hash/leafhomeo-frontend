@@ -88,6 +88,19 @@ export default function BookAnyDoctor() {
         if (result.isConfirmed) {
           navigate("/patient/profile/edit");
         }
+      } else if (/profile is not complete/i.test(message)) {
+        const result = await Swal.fire({
+          icon: "warning",
+          title: "Complete Your Profile",
+          html: "Please fill in all required profile details before booking an appointment.",
+          showCancelButton: true,
+          confirmButtonText: "Complete Profile",
+          cancelButtonText: "Later",
+          confirmButtonColor: "#10b981"
+        });
+        if (result.isConfirmed) {
+          navigate("/patient/complete-profile");
+        }
       } else {
         Swal.fire({
           icon: "error",

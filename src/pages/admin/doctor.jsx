@@ -103,7 +103,7 @@ function AddDoctorModal({ open, onClose, onSave, doctorToEdit = null }) {
     if (!hasSpecializations) e.specialization = "At least one specialization is required";
     if (!form.qualification.trim()) e.qualification = "Qualification is required";
     if (!form.experience || Number(form.experience) < 0) e.experience = "Enter valid years of experience";
-    if (!form.consultationFee || Number(form.consultationFee) <= 0) e.consultationFee = "Enter a valid fee";
+    // Consultation fee is optional - admin may add doctor without fee
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -309,7 +309,7 @@ function AddDoctorModal({ open, onClose, onSave, doctorToEdit = null }) {
           </div>
 
           <div>
-            <FieldLabel required>Consultation Fee</FieldLabel>
+            <FieldLabel>Consultation Fee (optional)</FieldLabel>
             <div className="relative">
               <IndianRupee size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input

@@ -15,7 +15,7 @@ import {
   Loader2,
   Calendar,
   Percent,
-  DollarSign,
+  IndianRupee,
   CheckCircle,
   XCircle,
   TrendingUp,
@@ -234,7 +234,7 @@ export default function Coupons() {
     return (
       <AdminLayout>
         <div className="flex items-center justify-center min-h-[400px]">
-          <Loader2 className="h-8 w-8 animate-spin text-green-600" />
+          <Loader2 className="h-8 w-8 animate-spin text-green-800" />
         </div>
       </AdminLayout>
     );
@@ -291,29 +291,24 @@ export default function Coupons() {
                     </h3>
                     <div className="flex items-center gap-2 mt-2">
                       {coupon.isActive ? (
-                        <CheckCircle className="h-4 w-4 text-green-600" />
+                        <CheckCircle className="h-4 w-4 text-green-800" />
                       ) : (
                         <XCircle className="h-4 w-4 text-red-600" />
                       )}
                       <span
                         className={`text-sm font-medium ${
-                          coupon.isActive ? "text-green-600" : "text-red-600"
+                          coupon.isActive ? "text-green-800" : "text-red-600"
                         }`}
                       >
                         {coupon.isActive ? "Active" : "Inactive"}
                       </span>
-                      {isExpired(coupon.expireTime) && (
-                        <span className="text-sm font-medium text-red-600">
-                          (Expired)
-                        </span>
-                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     {coupon.discountType === "fixed" ? (
-                      <DollarSign className="h-5 w-5 text-green-600" />
+                      <IndianRupee className="h-5 w-5 text-green-800" />
                     ) : (
-                      <Percent className="h-5 w-5 text-green-600" />
+                      <Percent className="h-5 w-5 text-green-800" />
                     )}
                   </div>
                 </div>
@@ -322,7 +317,7 @@ export default function Coupons() {
                 <div className="bg-gray-50 rounded-xl p-4 mb-4">
                   <div className="flex items-center justify-between">
                     <span className="text-gray-600 text-sm">Discount:</span>
-                    <span className="text-xl font-bold text-green-600">
+                    <span className="text-xl font-bold text-green-800">
                       {coupon.discountType === "fixed"
                         ? `₹${coupon.discountValue}`
                         : `${coupon.discountValue}%`}
@@ -346,15 +341,8 @@ export default function Coupons() {
                 {/* Actions */}
                 <div className="flex gap-2">
                   <button
-                    onClick={() => handleViewStats(coupon)}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors text-sm font-medium"
-                  >
-                    <TrendingUp className="h-4 w-4" />
-                    Stats
-                  </button>
-                  <button
                     onClick={() => handleOpenModal(coupon)}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors text-sm font-medium"
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-green-50 text-green-800 rounded-lg hover:bg-green-100 transition-colors text-sm font-medium"
                   >
                     <Edit className="h-4 w-4" />
                     Edit
@@ -483,7 +471,7 @@ export default function Coupons() {
                     onChange={(e) =>
                       setFormData({ ...formData, isActive: e.target.checked })
                     }
-                    className="w-5 h-5 text-green-600 rounded focus:ring-green-500"
+                    className="w-5 h-5 text-green-800 rounded focus:ring-green-500"
                   />
                   <label htmlFor="isActive" className="text-sm font-medium text-gray-700">
                     Active
@@ -555,10 +543,10 @@ export default function Coupons() {
 
                   <div className="bg-green-50 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-2">
-                      <DollarSign className="h-5 w-5 text-green-600" />
+                      <IndianRupee className="h-5 w-5 text-green-800" />
                       <p className="text-sm text-gray-600">Total Discount</p>
                     </div>
-                    <p className="text-2xl font-bold text-green-600">
+                    <p className="text-2xl font-bold text-green-800">
                       ₹{selectedCouponStats.totalDiscount.toFixed(2)}
                     </p>
                   </div>

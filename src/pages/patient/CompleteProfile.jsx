@@ -325,7 +325,7 @@ export default function CompleteProfile() {
               <label className="text-sm font-bold text-gray-700 block">Address Line 2</label>
               <input
                 type="text"
-                name="addressLine2" required
+                name="addressLine2"
                 value={formData.addressLine2}
                 onChange={handleChange}
                 className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 text-gray-800 font-medium"

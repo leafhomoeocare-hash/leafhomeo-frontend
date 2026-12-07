@@ -960,7 +960,7 @@ export default function EditProfile() {
               <label className="text-sm font-bold text-gray-700 block">Address Line 2</label>
               <input
                 type="text"
-                name="addressLine2" required
+                name="addressLine2"
                 value={formData.addressLine2}
                 onChange={handleChange}
                 placeholder="Apartment, suite, unit (optional)"

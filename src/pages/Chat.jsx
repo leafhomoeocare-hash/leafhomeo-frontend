@@ -1042,7 +1042,6 @@ export default function Chat() {
                         {selectedContact.name.substring(0, 2).toUpperCase()}
                       </div>
                     )}
-                    <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white shadow-xs" />
                   </div>
 
                   <div>
@@ -1060,61 +1059,7 @@ export default function Chat() {
                   </div>
                 </div>
 
-                {/* Header Action Buttons */}
-                <div className="flex items-center gap-1.5">
-                  <div className="relative">
-                    <button 
-                      onClick={() => setShowSearchResults(!showSearchResults)}
-                      aria-label="Search messages"
-                      className="p-2.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-all"
-                    >
-                      <Search size={18} />
-                    </button>
-                    {showSearchResults && (
-                      <div className="absolute right-0 top-full mt-2 w-80 bg-white border border-slate-200 rounded-2xl shadow-xl p-3 z-50">
-                        <input
-                          type="text"
-                          placeholder="Search messages..."
-                          value={searchMessages}
-                          onChange={(e) => setSearchMessages(e.target.value)}
-                          className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-brand-primary/40"
-                          autoFocus
-                        />
-                        {searchMessages && filteredMessages.length > 0 && (
-                          <div className="mt-2 max-h-48 overflow-y-auto">
-                            {filteredMessages.map(msg => (
-                              <button
-                                key={msg.id}
-                                onClick={() => {
-                                  scrollToSearchResult(msg.id);
-                                  setShowSearchResults(false);
-                                }}
-                                className="w-full text-left p-2 hover:bg-slate-50 rounded-lg text-sm truncate"
-                              >
-                                {msg.message}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                        {searchMessages && filteredMessages.length === 0 && (
-                          <p className="mt-2 text-xs text-slate-400 text-center">No messages found</p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <button 
-                    aria-label="Contact Information"
-                    className="p-2.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-all"
-                  >
-                    <Info size={18} />
-                  </button>
-                  <button 
-                    aria-label="More Actions"
-                    className="p-2.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-all"
-                  >
-                    <MoreVertical size={18} />
-                  </button>
-                </div>
+                {/* Header Action Buttons - removed per client request */}
               </div>
 
               {/* Messages Grid Container */}

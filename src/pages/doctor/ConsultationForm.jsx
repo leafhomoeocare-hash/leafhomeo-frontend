@@ -266,8 +266,8 @@ const ConsultationForm = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Read-only mode - doctor can view submitted consultation but not edit */}
-        <fieldset disabled className="space-y-6 border-0 p-0 m-0 min-w-0 opacity-80">
+        {/* Read-only when not editable - doctor can view but not edit submitted consultations */}
+        <fieldset disabled={!isEditable} className={`space-y-6 border-0 p-0 m-0 min-w-0 ${isEditable ? '' : 'opacity-80'}`}>
           {/* Screenshots Section */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
             <div className="bg-gradient-to-r from-indigo-50 to-purple-50 px-6 py-4 border-b border-gray-200">

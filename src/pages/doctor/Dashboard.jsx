@@ -190,7 +190,7 @@ function DashboardContent() {
       const timeDiff = appointmentTime - now;
       const minutesBefore = 10;
 
-      const canStart = timeDiff <= minutesBefore * 60 * 1000 && timeDiff > -30 * 60 * 1000;
+      const canStart = upcomingAppointment.status === 'paid' && timeDiff <= minutesBefore * 60 * 1000 && timeDiff > -30 * 60 * 1000;
       setCanStartCall(canStart);
 
       if (timeDiff > 0) {

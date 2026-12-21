@@ -580,8 +580,8 @@ export default function DoctorAppointments() {
                     const statusLower = (apt.status || "").toLowerCase();
                     const isPending = statusLower === "pending";
                     const isCompleted = statusLower === "completed";
-                    const isPaidOrAccepted = ["accepted", "paid", "confirmed"].includes(statusLower);
-                    const canCallNow = isPaidOrAccepted && canJoinCall(apt.appointmentDateTime);
+                    const isPaid = statusLower === "paid";
+                    const canCallNow = isPaid && canJoinCall(apt.appointmentDateTime);
 
                     return (
                       <tr
@@ -757,8 +757,8 @@ export default function DoctorAppointments() {
                 const statusLower = (apt.status || "").toLowerCase();
                 const isPending = statusLower === "pending";
                 const isCompleted = statusLower === "completed";
-                const isPaidOrAccepted = ["accepted", "paid", "confirmed"].includes(statusLower);
-                const canCallNow = isPaidOrAccepted && canJoinCall(apt.appointmentDateTime);
+                const isPaid = statusLower === "paid";
+                const canCallNow = isPaid && canJoinCall(apt.appointmentDateTime);
 
                 return (
                   <div key={apt.id} className="p-4 hover:bg-brand-light/30 transition-colors">

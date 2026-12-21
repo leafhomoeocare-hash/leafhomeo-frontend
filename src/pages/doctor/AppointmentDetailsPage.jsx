@@ -188,8 +188,8 @@ export default function DoctorAppointmentDetailsPage() {
   const statusLower = (appointment.status || "").toLowerCase();
   const isPending = statusLower === "pending";
   const isCompleted = statusLower === "completed";
-  const isPaidOrAccepted = ["accepted", "paid", "confirmed"].includes(statusLower);
-  const canCallNow = isPaidOrAccepted && canJoinCall();
+  const isPaid = statusLower === "paid";
+  const canCallNow = isPaid && canJoinCall();
 
   return (
     <DoctorLayout>

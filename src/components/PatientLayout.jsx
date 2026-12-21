@@ -156,7 +156,7 @@ function TopHeader({ setSidebarOpen, notifications, setNotifications, handleNoti
         {/* Brand indicator for mobile */}
         <div className="flex items-center gap-2 lg:hidden">
           <HeartPulse className="text-brand-primary" size={18} />
-          <span className="font-bold text-gray-800 text-xs sm:text-sm truncate max-w-[140px]">{user?.name || 'User Portal'}</span>
+          <span className="font-bold text-gray-800 text-xs sm:text-sm truncate max-w-[140px]">{user?.name ? `Hi, ${user.name}` : 'User Portal'}</span>
         </div>
 
         <div className="hidden lg:flex items-center gap-2 text-xs font-semibold bg-brand-light text-brand-dark px-3 py-1 rounded-full border border-brand-primary/10">

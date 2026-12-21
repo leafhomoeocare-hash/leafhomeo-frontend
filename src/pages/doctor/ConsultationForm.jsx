@@ -138,14 +138,15 @@ const ConsultationForm = () => {
     setScreenshots((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (e, isDraft = false) => {
+    if (e) e.preventDefault();
     try {
       setSaving(true);
       const token = sessionStorage.getItem("token");
 
       const formDataToSend = new FormData();
       formDataToSend.append("appointmentId", appointmentId);
+      formDataToSend.append("isDraft", isDraft ? "true" : "false");
       Object.keys(formData).forEach((key) => {
         if (key !== "appointmentId") {
           formDataToSend.append(key, formData[key]);
@@ -170,18 +171,35 @@ const ConsultationForm = () => {
       );
 
       if (response.data.status === 1) {
-        if (appointmentId) {
-          localStorage.removeItem(`consultation_draft_${appointmentId}`);
+        if (isDraft) {
+          Swal.fire({
+            icon: "success",
+            title: "Draft Saved",
+            text: "Consultation draft saved. You can continue editing later.",
+            timer: 2000,
+            showConfirmButton: false,
+            timerProgressBar: true
+          });
+        } else {
+          if (appointmentId) {
+            localStorage.removeItem(`consultation_draft_${appointmentId}`);
+          }
+          Swal.fire({
+            icon: "success",
+            title: "Success",
+            text: "Consultation submitted successfully",
+            timer: 2000,
+            showConfirmButton: false,
+            timerProgressBar: true
+          }).then(() => {
+            navigate("/doctor/appointments");
+          });
         }
+      } else {
         Swal.fire({
-          icon: "success",
-          title: "Success",
-          text: "Consultation updated successfully",
-          timer: 2000,
-          showConfirmButton: false,
-          timerProgressBar: true
-        }).then(() => {
-          navigate("/doctor/appointments");
+          icon: "error",
+          title: "Error",
+          text: response.data.message || "Failed to save consultation",
         });
       }
     } catch (error) {
@@ -189,7 +207,7 @@ const ConsultationForm = () => {
       Swal.fire({
         icon: "error",
         title: "Error",
-        text: "Failed to update consultation",
+        text: error.response?.data?.message || "Failed to update consultation",
       });
     } finally {
       setSaving(false);
@@ -550,6 +568,15 @@ const ConsultationForm = () => {
             >
               {isEditable ? "Cancel" : "Back"}
             </button>
+            {isEditable && (
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-8 py-3 bg-teal-600 text-white rounded-xl font-semibold hover:bg-teal-700 transition-all disabled:opacity-50"
+              >
+                {saving ? "Submitting..." : "Submit"}
+              </button>
+            )}
           </div>
         </form>
       </div>

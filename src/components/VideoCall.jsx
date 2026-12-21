@@ -1738,22 +1738,6 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
             </span>
           </button>
 
-          {/* Screen Share */}
-          <button
-            onClick={toggleScreenShare}
-            className={`relative group p-4 rounded-2xl transition-all shadow-md ${
-              isScreenSharing 
-                ? 'bg-teal-600 hover:bg-teal-700 text-white' 
-                : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
-            }`}
-            title={isScreenSharing ? 'Stop Sharing' : 'Share Screen'}
-          >
-            {isScreenSharing ? <MonitorOff size={24} /> : <Monitor size={24} />}
-            <span className="absolute -bottom-8 left-1/2 transform -translate-x-1/2 text-xs text-gray-600 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-              {isScreenSharing ? 'Stop Sharing' : 'Share Screen'}
-            </span>
-          </button>
-
           {/* End Call */}
           <button
             onClick={handleEndCallClick}

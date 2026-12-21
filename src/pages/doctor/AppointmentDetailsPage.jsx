@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import DoctorLayout from "../../components/DoctorLayout";
 import { getDoctorAppointments, acceptAppointment, rejectAppointment, getPatientPastConsultations } from "../../api/doctorApi";
 import { getImageUrl } from "../../utils/imageHelper";
@@ -9,7 +9,8 @@ import { Calendar, Clock, Video, Check, X, Loader2, CheckCircle, XCircle, Messag
 export default function DoctorAppointmentDetailsPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const appointmentId = location.state?.appointmentId;
+  const { id: routeId } = useParams();
+  const appointmentId = location.state?.appointmentId || (routeId ? parseInt(routeId, 10) : null);
   const [appointment, setAppointment] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

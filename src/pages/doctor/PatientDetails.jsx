@@ -3,7 +3,6 @@ import { useParams, useNavigate } from "react-router-dom";
 import DoctorLayout from "../../components/DoctorLayout";
 import { 
   User, 
-  Mail, 
   Phone, 
   MapPin, 
   Calendar, 
@@ -213,16 +212,6 @@ export default function PatientDetails() {
                   <div>
                     <p className="text-xs text-gray-400 font-semibold">Full Name</p>
                     <p className="text-sm font-medium text-gray-900">{patientData.name || "-"}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-brand-light rounded-xl">
-                    <Mail className="h-5 w-5 text-brand-primary" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-400 font-semibold">Email Address</p>
-                    <p className="text-sm font-medium text-gray-900">{patientData.email || "-"}</p>
                   </div>
                 </div>
 

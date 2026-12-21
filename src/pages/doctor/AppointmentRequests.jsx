@@ -823,9 +823,6 @@ export default function AppointmentRequests() {
                 <div className="min-w-0">
                   <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400">Patient</span>
                   <h4 className="font-bold text-gray-900 mt-0.5 text-base truncate">{selectedAppointmentForDetails.patientName}</h4>
-                  {selectedAppointmentForDetails.patientEmail && (
-                    <p className="text-xs text-gray-500 mt-1 font-semibold truncate">{selectedAppointmentForDetails.patientEmail}</p>
-                  )}
                   {selectedAppointmentForDetails.patientMobile && (
                     <p className="text-xs text-gray-500 font-semibold">{selectedAppointmentForDetails.patientMobile}</p>
                   )}

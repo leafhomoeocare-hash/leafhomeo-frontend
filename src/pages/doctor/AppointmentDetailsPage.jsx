@@ -223,7 +223,6 @@ export default function DoctorAppointmentDetailsPage() {
               <div className="min-w-0 flex-1">
                 <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400">Patient</span>
                 <h4 className="font-bold text-gray-900 mt-0.5 text-lg truncate">{appointment.patientName}</h4>
-                {appointment.patientEmail && <p className="text-sm text-gray-500 mt-1 font-semibold truncate">{appointment.patientEmail}</p>}
                 {appointment.patientMobile && <p className="text-sm text-gray-500 font-semibold">{appointment.patientMobile}</p>}
               </div>
             </div>

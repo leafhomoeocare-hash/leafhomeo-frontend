@@ -9,7 +9,7 @@ const ConsultationForm = () => {
   const { consultationId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const isEditMode = location.state?.mode === 'edit' || new URLSearchParams(location.search).get('mode') === 'edit';
+  const isEditModeRequested = location.state?.mode === 'edit' || new URLSearchParams(location.search).get('mode') === 'edit';
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [consultation, setConsultation] = useState(null);
@@ -39,6 +39,9 @@ const ConsultationForm = () => {
     perception: "",
     callDuration: "",
   });
+
+  // Editable only in edit mode AND consultation is not already submitted (drafts stay editable)
+  const isEditable = isEditModeRequested && consultation?.status !== 'submitted';
 
   useEffect(() => {
     const idToUse = consultationId;
@@ -245,9 +248,9 @@ const ConsultationForm = () => {
               <ArrowLeft size={24} />
             </button>
             <div>
-              <h1 className="text-2xl font-bold text-gray-800">{isEditMode ? "Consultation Form" : "Consultation Details"}</h1>
-              <p className="text-sm text-gray-500 mt-1">{isEditMode ? "Review and update consultation details" : "View consultation information"}</p>
-              {!isEditMode && appointmentId && (
+              <h1 className="text-2xl font-bold text-gray-800">{isEditable ? "Consultation Form" : "Consultation Details"}</h1>
+              <p className="text-sm text-gray-500 mt-1">{isEditable ? "Review and update consultation details" : "View consultation information"}</p>
+              {!isEditable && appointmentId && (
                 <span className="inline-flex items-center gap-1 px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-semibold mt-2 border border-gray-200">
                   Read Only
                 </span>
@@ -271,7 +274,7 @@ const ConsultationForm = () => {
               <div className="flex items-center gap-2">
                 <ImageIcon className="h-5 w-5 text-indigo-600" />
                 <h2 className="text-lg font-semibold text-gray-800">Screenshots</h2>
-                {isEditMode && <span className="text-xs text-gray-500 ml-2">(Max 5)</span>}
+                {isEditable && <span className="text-xs text-gray-500 ml-2">(Max 5)</span>}
               </div>
             </div>
             <div className="p-6">
@@ -287,7 +290,7 @@ const ConsultationForm = () => {
                           onClick={() => setPreviewImage(`${import.meta.env.VITE_API_URL}${screenshot}`)}
                           className="w-full h-32 object-cover rounded-lg border border-gray-200 cursor-zoom-in hover:opacity-90 transition-opacity"
                         />
-                        {isEditMode && (
+                        {isEditable && (
                           <button
                             type="button"
                             onClick={() => removeExistingScreenshot(index)}
@@ -302,7 +305,7 @@ const ConsultationForm = () => {
                 </div>
               )}
 
-              {isEditMode && (
+              {isEditable && (
                 <div>
                   <p className="text-sm font-semibold text-gray-700 mb-3">Upload New Screenshots</p>
                   <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-indigo-500 transition-colors">
@@ -352,7 +355,7 @@ const ConsultationForm = () => {
                 </div>
               )}
 
-              {!isEditMode && existingScreenshots.length === 0 && (
+              {!isEditable && existingScreenshots.length === 0 && (
                 <p className="text-gray-500 text-sm">No screenshots available</p>
               )}
             </div>
@@ -367,7 +370,7 @@ const ConsultationForm = () => {
               </div>
             </div>
             <div className="p-6">
-              {isEditMode ? (
+              {isEditable ? (
                 <textarea
                   name="chiefComplaints"
                   value={formData.chiefComplaints}
@@ -412,7 +415,7 @@ const ConsultationForm = () => {
                 ].map((field) => (
                   <div key={field.name}>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">{field.label}</label>
-                    {isEditMode ? (
+                    {isEditable ? (
                       <textarea
                         name={field.name}
                         value={formData[field.name]}
@@ -441,7 +444,7 @@ const ConsultationForm = () => {
               </div>
             </div>
             <div className="p-6">
-              {isEditMode ? (
+              {isEditable ? (
                 <textarea
                   name="otherComplaints"
                   value={formData.otherComplaints}
@@ -467,7 +470,7 @@ const ConsultationForm = () => {
               </div>
             </div>
             <div className="p-6">
-              {isEditMode ? (
+              {isEditable ? (
                 <textarea
                   name="levelsOfHealth"
                   value={formData.levelsOfHealth}
@@ -493,7 +496,7 @@ const ConsultationForm = () => {
               </div>
             </div>
             <div className="p-6">
-              {isEditMode ? (
+              {isEditable ? (
                 <textarea
                   name="perception"
                   value={formData.perception}
@@ -519,7 +522,7 @@ const ConsultationForm = () => {
               </div>
             </div>
             <div className="p-6">
-              {isEditMode ? (
+              {isEditable ? (
                 <input
                   type="text"
                   name="callDuration"
@@ -545,7 +548,7 @@ const ConsultationForm = () => {
               onClick={() => navigate("/doctor/appointments")}
               className="px-8 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-semibold hover:bg-gray-50 transition-all"
             >
-              {isEditMode ? "Cancel" : "Back"}
+              {isEditable ? "Cancel" : "Back"}
             </button>
           </div>
         </form>

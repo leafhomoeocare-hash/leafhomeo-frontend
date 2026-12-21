@@ -32,7 +32,9 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
   const [showConsultationForm, setShowConsultationForm] = useState(true); // Show by default for doctors
   const [consultationNotes, setConsultationNotes] = useState('');
   const [submittingForm, setSubmittingForm] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [existingScreenshots, setExistingScreenshots] = useState([]);
 
   // Comprehensive consultation form states
   const [formData, setFormData] = useState({
@@ -89,6 +91,11 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
       } catch (err) {
         console.error("Error parsing saved form data:", err);
       }
+    }
+
+    // Load consultation saved in database (doctor only) - draft or submitted
+    if (userType === 'doctor') {
+      fetchExistingConsultation();
     }
 
     // Try to auto-reconnect first with better error handling
@@ -724,6 +731,51 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
     }
   };
 
+  // Load consultation already saved in DB (draft or submitted) for this appointment
+  const fetchExistingConsultation = async () => {
+    try {
+      const token = sessionStorage.getItem("token");
+      const response = await axios.get(
+        `${import.meta.env.VITE_API_URL}/api/v1/appointment/consultation/by-appointment/${appointmentId}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      if (response.data.status === 1 && response.data.data) {
+        const data = response.data.data;
+        const fields = [
+          'chiefComplaints', 'appetite', 'thirst', 'desire', 'aversion', 'habits',
+          'stool', 'urine', 'perspiration', 'menWomen', 'sleep', 'dream', 'thermal',
+          'amelioration', 'aggravation', 'otherComplaints', 'levelsOfHealth', 'perception'
+        ];
+        const updates = {};
+        fields.forEach((f) => {
+          if (data[f] !== undefined && data[f] !== null && data[f] !== '') {
+            updates[f] = data[f];
+          }
+        });
+        setFormData((prev) => ({ ...prev, ...updates }));
+
+        if (data.screenshots) {
+          try {
+            const parsed = typeof data.screenshots === 'string' ? JSON.parse(data.screenshots) : data.screenshots;
+            setExistingScreenshots(Array.isArray(parsed) ? parsed : []);
+          } catch (e) {
+            console.error("Error parsing existing screenshots:", e);
+          }
+        }
+
+        if (data.status === 'submitted') {
+          setFormSubmitted(true);
+        } else {
+          setShowConsultationForm(true);
+        }
+        console.log("Loaded consultation from DB:", data.id, "status:", data.status);
+      }
+    } catch (err) {
+      console.error("Error fetching existing consultation:", err);
+    }
+  };
+
   const handleSaveForm = async () => {
     try {
       // Save form data locally (could be saved to backend as draft)
@@ -742,16 +794,16 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
     alert('Form saved. You can submit it later from the appointment details.');
   };
 
-  const handleSubmitForm = async () => {
-    if (!formData.chiefComplaints.trim()) {
+  // isDraft = true → save as draft (editable later), false → final submit (locked)
+  const submitConsultationForm = async (isDraft = false) => {
+    if (!isDraft && !formData.chiefComplaints.trim()) {
       alert('Please fill in at least the chief complaints before submitting.');
       return;
     }
 
     try {
-      setSubmittingForm(true);
-      console.log('Submitting consultation form for appointment:', appointmentId);
-      console.log('Form data:', formData);
+      if (isDraft) setSavingDraft(true); else setSubmittingForm(true);
+      console.log(`${isDraft ? 'Saving draft' : 'Submitting'} consultation for appointment:`, appointmentId);
       const token = sessionStorage.getItem("token");
       const API = axios.create({
         baseURL: import.meta.env.VITE_API_URL,
@@ -766,6 +818,7 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
       // Create FormData for file upload
       const formDataToSend = new FormData();
       formDataToSend.append('appointmentId', appointmentId);
+      formDataToSend.append('isDraft', isDraft ? 'true' : 'false');
       formDataToSend.append('chiefComplaints', formData.chiefComplaints);
       formDataToSend.append('appetite', formData.appetite);
       formDataToSend.append('thirst', formData.thirst);
@@ -785,10 +838,13 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
       formDataToSend.append('levelsOfHealth', formData.levelsOfHealth);
       formDataToSend.append('perception', formData.perception);
       formDataToSend.append('callDuration', callDuration);
+      formDataToSend.append('existingScreenshots', JSON.stringify(existingScreenshots));
 
       // Add screenshots
       formData.screenshots.forEach((file) => {
-        formDataToSend.append('screenshots', file);
+        if (file instanceof File) {
+          formDataToSend.append('screenshots', file);
+        }
       });
 
       const response = await API.post("/api/v1/appointment/submit-consultation", formDataToSend, {
@@ -800,26 +856,30 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
       console.log('Consultation submission response:', response.data);
 
       if (response.data.status === 1) {
-        console.log('Consultation submitted successfully');
-        alert('Consultation submitted successfully!');
-
-        // Clear local storage draft
-        localStorage.removeItem(`consultation_draft_${appointmentId}`);
-        setFormSubmitted(true);
-
-        // Don't end the call automatically - just hide the form
-        setShowConsultationForm(false);
+        if (isDraft) {
+          alert('Draft saved successfully! You can continue editing later.');
+          setShowConsultationForm(true);
+        } else {
+          alert('Consultation submitted successfully!');
+          localStorage.removeItem(`consultation_draft_${appointmentId}`);
+          setFormSubmitted(true);
+          setShowConsultationForm(false);
+        }
       } else {
         console.error('Consultation submission failed:', response.data.message);
-        alert('Failed to submit consultation: ' + response.data.message);
+        alert((isDraft ? 'Failed to save draft: ' : 'Failed to submit consultation: ') + response.data.message);
       }
     } catch (err) {
       console.error('Error submitting consultation:', err);
-      alert('Failed to submit consultation. Please try again.');
+      alert(`Failed to ${isDraft ? 'save draft' : 'submit consultation'}. Please try again.`);
     } finally {
       setSubmittingForm(false);
+      setSavingDraft(false);
     }
   };
+
+  const handleSubmitForm = () => submitConsultationForm(false);
+  const handleSaveDraftToDB = () => submitConsultationForm(true);
 
 
 
@@ -1616,13 +1676,20 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
                 />
               </div>
 
-              {/* Form Actions - only Submit; hidden once submitted (read-only) */}
+              {/* Form Actions - Save Draft + Submit; hidden once submitted (read-only) */}
               {!formSubmitted && (
-                <div className="mt-4">
+                <div className="mt-4 flex gap-2">
+                  <button
+                    onClick={handleSaveDraftToDB}
+                    disabled={submittingForm || savingDraft}
+                    className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2.5 rounded-lg text-sm font-medium disabled:opacity-50 border border-gray-300"
+                  >
+                    {savingDraft ? 'Saving...' : 'Save Draft'}
+                  </button>
                   <button
                     onClick={handleSubmitForm}
-                    disabled={submittingForm}
-                    className="w-full bg-teal-600 hover:bg-teal-700 text-white px-4 py-2.5 rounded-lg text-sm font-medium disabled:opacity-50"
+                    disabled={submittingForm || savingDraft}
+                    className="flex-1 bg-teal-600 hover:bg-teal-700 text-white px-4 py-2.5 rounded-lg text-sm font-medium disabled:opacity-50"
                   >
                     {submittingForm ? 'Submitting...' : 'Submit'}
                   </button>

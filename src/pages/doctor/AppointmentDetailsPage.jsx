@@ -51,7 +51,7 @@ export default function DoctorAppointmentDetailsPage() {
   const fetchAppointmentDetails = async () => {
     try {
       setLoading(true);
-      const response = await getDoctorAppointments("all");
+      const response = await getDoctorAppointments("all", 1, 1000);
       if (response.status === 1) {
         const apt = response.data?.find(a => a.id === appointmentId);
         if (apt) setAppointment(apt);
@@ -66,7 +66,7 @@ export default function DoctorAppointmentDetailsPage() {
   const fetchAppointmentDetailsById = async (id) => {
     try {
       setLoading(true);
-      const response = await getDoctorAppointments("all");
+      const response = await getDoctorAppointments("all", 1, 1000);
       if (response.status === 1) {
         const apt = response.data?.find(a => a.id === parseInt(id));
         if (apt) setAppointment(apt);

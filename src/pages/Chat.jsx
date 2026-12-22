@@ -24,6 +24,7 @@ import {
 import PatientLayout from "../components/PatientLayout";
 import DoctorLayout from "../components/DoctorLayout";
 import { getContacts, getChatHistory, getContactById, editMessage, deleteMessage, getChatHistoryByAppointments, uploadAttachment, sendMessage } from "../api/chatApi";
+import { getAppointmentDetails } from "../api/appointmentApi";
 import { getImageUrl } from "../utils/imageHelper";
 
 export default function Chat() {
@@ -62,6 +63,8 @@ export default function Chat() {
   const [queuedMessages, setQueuedMessages] = useState([]);
   const [currentAppointmentId, setCurrentAppointmentId] = useState(null);
   const [canSendMessage, setCanSendMessage] = useState(true);
+  const [pastAppointments, setPastAppointments] = useState([]);
+  const [detailsModal, setDetailsModal] = useState({ open: false, loading: false, data: null });
 
   const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -331,6 +334,7 @@ export default function Chat() {
         const res = await getChatHistoryByAppointments(contact.id);
         if (res.status === 1) {
           setCanSendMessage(res.canSendMessage !== false);
+          setPastAppointments(res.pastAppointments || []);
           setAppointmentConversations(res.data || []);
           // Set current appointment ID to the one marked as isCurrent
           if (res.data && res.data.length > 0) {
@@ -364,6 +368,7 @@ export default function Chat() {
           setAppointmentConversations([]);
         }
         setCurrentAppointmentId(null);
+        setPastAppointments([]);
       } else {
         // Admin user chatting with anyone: normal chat history
         const res = await getChatHistory(contact.id);
@@ -374,6 +379,7 @@ export default function Chat() {
         }
         setAppointmentConversations([]);
         setCurrentAppointmentId(null);
+        setPastAppointments([]);
       }
     } catch (err) {
       console.error("Failed to fetch chat history:", err);
@@ -423,6 +429,23 @@ export default function Chat() {
   }, [messages]);
 
   // Handle sending message
+  // Open past appointment details in a modal
+  const openAppointmentDetails = async (aptId) => {
+    setDetailsModal({ open: true, loading: true, data: null });
+    try {
+      const res = await getAppointmentDetails(aptId);
+      if (res.status === 1) {
+        setDetailsModal({ open: true, loading: false, data: res.data });
+      } else {
+        setDetailsModal({ open: false, loading: false, data: null });
+        alert(res.message || "Failed to load appointment details");
+      }
+    } catch (err) {
+      setDetailsModal({ open: false, loading: false, data: null });
+      alert(err.response?.data?.message || "Failed to load appointment details");
+    }
+  };
+
   const handleSendMessage = (e) => {
     if (e) e.preventDefault();
     if (!newMessage.trim() || !selectedContact || canSendMessage === false) return;
@@ -1071,6 +1094,70 @@ export default function Chat() {
                 {/* Visual Backdrop pattern (gives a premium SAAS look) */}
                 <div className="absolute inset-0 opacity-[0.015] pointer-events-none bg-[radial-gradient(#00b100_1px,transparent_1px)] [background-size:16px_16px]" />
 
+                {/* Past Appointments - all of this patient's history incl. other doctors */}
+                {userRole === 'doctor' && pastAppointments.length > 0 && (
+                  <div className="relative z-10 mb-6">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Activity size={14} className="text-slate-500" />
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Past Appointments</span>
+                    </div>
+                    <div className="space-y-3">
+                      {pastAppointments.map((apt) => (
+                        <div key={apt.id} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="h-10 w-10 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0">
+                                <Activity size={18} className="text-slate-500" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-xs font-bold text-slate-800">Appointment #{apt.appointmentId || apt.id}</span>
+                                  <span className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${
+                                    apt.status === 'completed' ? 'bg-blue-100 text-blue-700' :
+                                    apt.status === 'cancelled' ? 'bg-red-100 text-red-700' :
+                                    'bg-slate-100 text-slate-600'
+                                  }`}>
+                                    {apt.status}
+                                  </span>
+                                  {apt.isOwn && (
+                                    <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-brand-primary/10 text-brand-primary">You</span>
+                                  )}
+                                </div>
+                                <div className="text-[11px] text-slate-500 font-semibold mt-0.5 truncate">
+                                  {apt.doctorName ? `Dr. ${apt.doctorName}` : 'Doctor'} • {(() => {
+                                    const dt = apt.appointmentDateTime;
+                                    const d = new Date(dt);
+                                    return isNaN(d) ? dt : d.toLocaleDateString("en-US", { month: 'short', day: 'numeric', year: 'numeric' });
+                                  })()}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              <button
+                                onClick={() => openAppointmentDetails(apt.id)}
+                                className="h-8 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold rounded-lg transition-all cursor-pointer"
+                              >
+                                Details
+                              </button>
+                              {apt.consultationStatus && (
+                                <button
+                                  onClick={() => navigate(
+                                    `/doctor/consultation/${apt.id}`,
+                                    apt.isOwn && apt.consultationStatus === 'draft' ? { state: { mode: 'edit' } } : undefined
+                                  )}
+                                  className="h-8 px-3 bg-brand-primary hover:bg-brand-hover text-white text-[11px] font-bold rounded-lg transition-all cursor-pointer"
+                                >
+                                  Consult
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Load More Button */}
                 {pagination.hasMore && (
                   <div className="flex justify-center py-2 relative z-10">
@@ -1469,6 +1556,44 @@ export default function Chat() {
             </div>
           )}
         </div>
+
+        {/* Past Appointment Details Modal */}
+        {detailsModal.open && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setDetailsModal({ open: false, loading: false, data: null })}>
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 relative" onClick={(e) => e.stopPropagation()}>
+              <button
+                onClick={() => setDetailsModal({ open: false, loading: false, data: null })}
+                className="absolute top-4 right-4 p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+              <h3 className="text-base font-bold text-slate-800 mb-4">Appointment Details</h3>
+              {detailsModal.loading ? (
+                <div className="flex items-center justify-center py-10">
+                  <div className="w-8 h-8 rounded-full border-2 border-brand-primary border-t-transparent animate-spin" />
+                </div>
+              ) : detailsModal.data ? (
+                <div className="space-y-3 text-sm">
+                  <div className="flex justify-between"><span className="text-slate-500 font-semibold">Appointment ID</span><span className="font-bold text-slate-800">#{detailsModal.data.appointmentId || detailsModal.data.id}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500 font-semibold">Status</span><span className="font-bold text-slate-800 capitalize">{detailsModal.data.status}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500 font-semibold">Date & Time</span><span className="font-bold text-slate-800">{detailsModal.data.appointmentDateTime ? new Date(detailsModal.data.appointmentDateTime).toLocaleString("en-US", { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500 font-semibold">Doctor</span><span className="font-bold text-slate-800">{detailsModal.data.doctor?.name ? `Dr. ${detailsModal.data.doctor.name}` : '-'}</span></div>
+                  {detailsModal.data.consultationFee != null && (
+                    <div className="flex justify-between"><span className="text-slate-500 font-semibold">Consultation Fee</span><span className="font-bold text-slate-800">₹{detailsModal.data.consultationFee}</span></div>
+                  )}
+                  {detailsModal.data.reason && (
+                    <div>
+                      <span className="text-slate-500 font-semibold block mb-1">Reason</span>
+                      <p className="text-slate-700 bg-slate-50 rounded-xl p-3 text-xs leading-relaxed">{detailsModal.data.reason}</p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-slate-500 text-center py-6">No details available</p>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     );
   };

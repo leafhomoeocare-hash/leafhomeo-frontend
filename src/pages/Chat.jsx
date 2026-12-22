@@ -1101,17 +1101,23 @@ export default function Chat() {
                       <Activity size={14} className="text-slate-500" />
                       <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Past Appointments</span>
                     </div>
-                    <div className="space-y-3">
+                    <div className="space-y-4">
                       {pastAppointments.map((apt) => (
-                        <div key={apt.id} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="h-10 w-10 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0">
-                                <Activity size={18} className="text-slate-500" />
+                        <div key={apt.id}
+                          onClick={() => openAppointmentDetails(apt.id)}
+                          className="bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-2xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-shadow"
+                          title="View appointment details"
+                        >
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className="h-10 w-10 rounded-xl bg-slate-200 flex items-center justify-center">
+                                <Activity size={18} className="text-slate-600" />
                               </div>
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-xs font-bold text-slate-800">Appointment #{apt.appointmentId || apt.id}</span>
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                                    Appointment #{apt.appointmentId || apt.id}
+                                  </span>
                                   <span className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${
                                     apt.status === 'completed' ? 'bg-blue-100 text-blue-700' :
                                     apt.status === 'cancelled' ? 'bg-red-100 text-red-700' :
@@ -1119,37 +1125,44 @@ export default function Chat() {
                                   }`}>
                                     {apt.status}
                                   </span>
-                                  {apt.isOwn && (
+                                  {apt.isOwn ? (
                                     <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-brand-primary/10 text-brand-primary">You</span>
+                                  ) : (
+                                    <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{apt.doctorName ? `Dr. ${apt.doctorName}` : 'Other Doctor'}</span>
                                   )}
                                 </div>
-                                <div className="text-[11px] text-slate-500 font-semibold mt-0.5 truncate">
-                                  {apt.doctorName ? `Dr. ${apt.doctorName}` : 'Doctor'} • {(() => {
+                                <div className="text-xs text-slate-500 font-semibold mt-1">
+                                  {(() => {
                                     const dt = apt.appointmentDateTime;
+                                    if (typeof dt === 'string' && dt.includes(' ')) {
+                                      const [datePart, timePart] = dt.split(' ');
+                                      const [year, month, day] = datePart.split('-').map(Number);
+                                      const [hours, minutes] = timePart.split(':').map(Number);
+                                      const date = new Date(year, month - 1, day);
+                                      return `${date.toLocaleDateString("en-US", {weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'})} ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+                                    }
                                     const d = new Date(dt);
-                                    return isNaN(d) ? dt : d.toLocaleDateString("en-US", { month: 'short', day: 'numeric', year: 'numeric' });
+                                    return isNaN(d) ? dt : d.toLocaleString("en-US", {
+                                      weekday: 'short', year: 'numeric', month: 'short', day: 'numeric',
+                                      hour: '2-digit', minute: '2-digit'
+                                    });
                                   })()}
+                                  {apt.consultationStatus && (
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        navigate(
+                                          `/doctor/consultation/${apt.id}`,
+                                          apt.isOwn && apt.consultationStatus === 'draft' ? { state: { mode: 'edit' } } : undefined
+                                        );
+                                      }}
+                                      className="ml-2 text-brand-primary hover:underline font-bold"
+                                    >
+                                      (View Consultation Form)
+                                    </button>
+                                  )}
                                 </div>
                               </div>
-                            </div>
-                            <div className="flex items-center gap-2 flex-shrink-0">
-                              <button
-                                onClick={() => openAppointmentDetails(apt.id)}
-                                className="h-8 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold rounded-lg transition-all cursor-pointer"
-                              >
-                                Details
-                              </button>
-                              {apt.consultationStatus && (
-                                <button
-                                  onClick={() => navigate(
-                                    `/doctor/consultation/${apt.id}`,
-                                    apt.isOwn && apt.consultationStatus === 'draft' ? { state: { mode: 'edit' } } : undefined
-                                  )}
-                                  className="h-8 px-3 bg-brand-primary hover:bg-brand-hover text-white text-[11px] font-bold rounded-lg transition-all cursor-pointer"
-                                >
-                                  Consult
-                                </button>
-                              )}
                             </div>
                           </div>
                         </div>

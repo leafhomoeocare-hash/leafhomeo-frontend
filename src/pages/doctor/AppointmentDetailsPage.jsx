@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import DoctorLayout from "../../components/DoctorLayout";
 import { getDoctorAppointments, acceptAppointment, rejectAppointment, getPatientPastConsultations } from "../../api/doctorApi";
+import { getAppointmentDetails } from "../../api/appointmentApi";
 import { getImageUrl } from "../../utils/imageHelper";
 import Swal from "sweetalert2";
 import { Calendar, Clock, Video, Check, X, Loader2, CheckCircle, XCircle, MessageSquare, FileText, ArrowLeft, AlertCircle, History, ExternalLink } from "lucide-react";
@@ -48,6 +49,37 @@ export default function DoctorAppointmentDetailsPage() {
     }
   };
 
+  // Fallback for appointments that belong to another doctor
+  // (e.g. past appointments opened from chat) - fetches via the generic
+  // appointment-details endpoint and maps it to the same shape.
+  const fetchAppointmentDetailsFallback = async (id) => {
+    try {
+      setLoading(true);
+      const response = await getAppointmentDetails(id);
+      if (response.status === 1 && response.data) {
+        const d = response.data;
+        setAppointment({
+          id: d.id,
+          appointmentId: d.appointmentId,
+          status: d.status,
+          requestType: d.requestType,
+          appointmentDateTime: d.appointmentDateTime,
+          reason: d.reason,
+          createdAt: d.createdAt,
+          patientId: d.patient?.id || null,
+          patientUserId: d.patient?.userId || null,
+          patientName: d.patient?.name || "Patient",
+          patientMobile: d.patient?.mobile || null,
+          patientImage: d.patient?.image || null,
+          isOwnAppointment: d.isOwnAppointment,
+        });
+      } else setError(response.message || "Appointment not found");
+    } catch (err) {
+      console.error("Error:", err);
+      setError(err.response?.data?.message || "Something went wrong");
+    } finally { setLoading(false); }
+  };
+
   const fetchAppointmentDetails = async () => {
     try {
       setLoading(true);
@@ -55,7 +87,7 @@ export default function DoctorAppointmentDetailsPage() {
       if (response.status === 1) {
         const apt = response.data?.find(a => a.id === appointmentId);
         if (apt) setAppointment(apt);
-        else setError("Appointment not found");
+        else await fetchAppointmentDetailsFallback(appointmentId);
       } else setError(response.message || "Failed to fetch appointment");
     } catch (err) {
       console.error("Error:", err);
@@ -70,7 +102,7 @@ export default function DoctorAppointmentDetailsPage() {
       if (response.status === 1) {
         const apt = response.data?.find(a => a.id === parseInt(id));
         if (apt) setAppointment(apt);
-        else setError("Appointment not found");
+        else await fetchAppointmentDetailsFallback(parseInt(id));
       } else setError(response.message || "Failed to fetch appointment");
     } catch (err) {
       console.error("Error:", err);
@@ -191,6 +223,9 @@ export default function DoctorAppointmentDetailsPage() {
   const isCompleted = statusLower === "completed";
   const isPaid = statusLower === "paid";
   const canCallNow = isPaid && canJoinCall();
+  // Appointments belonging to another doctor (opened from chat's past
+  // appointments) are view-only - no accept/reject/chat/call actions.
+  const isOwnAppointment = appointment.isOwnAppointment !== false;
 
   return (
     <DoctorLayout>
@@ -270,6 +305,7 @@ export default function DoctorAppointmentDetailsPage() {
                 </div>
               )}
             </div>
+            {isOwnAppointment && (
             <div className="flex flex-wrap gap-3 pt-4 border-t border-gray-100">
               {appointment.patientUserId && ['accepted', 'payment_pending', 'paid'].includes(appointment.status) && <button onClick={() => navigate("/doctor/chat", { state: { selectUserId: appointment.patientUserId } })} className="flex-1 min-w-[140px] h-11 bg-brand-primary hover:bg-brand-hover text-white font-bold rounded-xl shadow-md shadow-brand-primary/20 transition-all cursor-pointer flex items-center justify-center gap-2"><MessageSquare size={16} />Chat with Patient</button>}
               {isPending && <><button onClick={handleAccept} disabled={actionLoadingId === appointment.id} className="flex-1 min-w-[140px] h-11 bg-brand-primary text-white hover:bg-brand-hover font-bold rounded-xl shadow-md shadow-brand-primary/20 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50">{actionLoadingId === appointment.id ? <><Loader2 size={16} className="animate-spin" />Accepting...</> : <><Check size={16} />Accept</>}</button><button onClick={handleReject} disabled={actionLoadingId === appointment.id} className="flex-1 min-w-[140px] h-11 bg-white text-rose-600 hover:bg-rose-50 border border-rose-300 font-bold rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50">{actionLoadingId === appointment.id ? <><Loader2 size={16} className="animate-spin" />Rejecting...</> : <><X size={16} />Reject</>}</button></>}
@@ -278,6 +314,7 @@ export default function DoctorAppointmentDetailsPage() {
 
               {hasDraft() && !isCompleted && <button onClick={() => navigate(`/doctor/consultation/${appointment.id}`, { state: { mode: 'edit' } })} className="flex-1 min-w-[140px] h-11 bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-300 font-bold rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"><FileText size={16} />Complete Draft</button>}
             </div>
+            )}
           </div>
           <div className="lg:col-span-1">
             <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-xs sticky top-6">

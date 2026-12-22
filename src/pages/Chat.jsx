@@ -24,7 +24,6 @@ import {
 import PatientLayout from "../components/PatientLayout";
 import DoctorLayout from "../components/DoctorLayout";
 import { getContacts, getChatHistory, getContactById, editMessage, deleteMessage, getChatHistoryByAppointments, uploadAttachment, sendMessage } from "../api/chatApi";
-import { getAppointmentDetails } from "../api/appointmentApi";
 import { getImageUrl } from "../utils/imageHelper";
 
 export default function Chat() {
@@ -64,7 +63,6 @@ export default function Chat() {
   const [currentAppointmentId, setCurrentAppointmentId] = useState(null);
   const [canSendMessage, setCanSendMessage] = useState(true);
   const [pastAppointments, setPastAppointments] = useState([]);
-  const [detailsModal, setDetailsModal] = useState({ open: false, loading: false, data: null });
 
   const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -429,23 +427,6 @@ export default function Chat() {
   }, [messages]);
 
   // Handle sending message
-  // Open past appointment details in a modal
-  const openAppointmentDetails = async (aptId) => {
-    setDetailsModal({ open: true, loading: true, data: null });
-    try {
-      const res = await getAppointmentDetails(aptId);
-      if (res.status === 1) {
-        setDetailsModal({ open: true, loading: false, data: res.data });
-      } else {
-        setDetailsModal({ open: false, loading: false, data: null });
-        alert(res.message || "Failed to load appointment details");
-      }
-    } catch (err) {
-      setDetailsModal({ open: false, loading: false, data: null });
-      alert(err.response?.data?.message || "Failed to load appointment details");
-    }
-  };
-
   const handleSendMessage = (e) => {
     if (e) e.preventDefault();
     if (!newMessage.trim() || !selectedContact || canSendMessage === false) return;
@@ -1104,7 +1085,7 @@ export default function Chat() {
                     <div className="space-y-4">
                       {pastAppointments.map((apt) => (
                         <div key={apt.id}
-                          onClick={() => openAppointmentDetails(apt.id)}
+                          onClick={() => navigate(`/doctor/appointments/${apt.id}`)}
                           className="bg-gradient-to-r from-slate-50 to-white border border-slate-200 rounded-2xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-shadow"
                           title="View appointment details"
                         >
@@ -1570,43 +1551,6 @@ export default function Chat() {
           )}
         </div>
 
-        {/* Past Appointment Details Modal */}
-        {detailsModal.open && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setDetailsModal({ open: false, loading: false, data: null })}>
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 relative" onClick={(e) => e.stopPropagation()}>
-              <button
-                onClick={() => setDetailsModal({ open: false, loading: false, data: null })}
-                className="absolute top-4 right-4 p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-              </button>
-              <h3 className="text-base font-bold text-slate-800 mb-4">Appointment Details</h3>
-              {detailsModal.loading ? (
-                <div className="flex items-center justify-center py-10">
-                  <div className="w-8 h-8 rounded-full border-2 border-brand-primary border-t-transparent animate-spin" />
-                </div>
-              ) : detailsModal.data ? (
-                <div className="space-y-3 text-sm">
-                  <div className="flex justify-between"><span className="text-slate-500 font-semibold">Appointment ID</span><span className="font-bold text-slate-800">#{detailsModal.data.appointmentId || detailsModal.data.id}</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500 font-semibold">Status</span><span className="font-bold text-slate-800 capitalize">{detailsModal.data.status}</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500 font-semibold">Date & Time</span><span className="font-bold text-slate-800">{detailsModal.data.appointmentDateTime ? new Date(detailsModal.data.appointmentDateTime).toLocaleString("en-US", { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'}</span></div>
-                  <div className="flex justify-between"><span className="text-slate-500 font-semibold">Doctor</span><span className="font-bold text-slate-800">{detailsModal.data.doctor?.name ? `Dr. ${detailsModal.data.doctor.name}` : '-'}</span></div>
-                  {detailsModal.data.consultationFee != null && (
-                    <div className="flex justify-between"><span className="text-slate-500 font-semibold">Consultation Fee</span><span className="font-bold text-slate-800">₹{detailsModal.data.consultationFee}</span></div>
-                  )}
-                  {detailsModal.data.reason && (
-                    <div>
-                      <span className="text-slate-500 font-semibold block mb-1">Reason</span>
-                      <p className="text-slate-700 bg-slate-50 rounded-xl p-3 text-xs leading-relaxed">{detailsModal.data.reason}</p>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <p className="text-sm text-slate-500 text-center py-6">No details available</p>
-              )}
-            </div>
-          </div>
-        )}
       </div>
     );
   };

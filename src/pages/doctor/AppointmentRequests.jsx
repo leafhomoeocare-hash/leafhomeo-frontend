@@ -911,8 +911,8 @@ export default function AppointmentRequests() {
                   </button>
                 )}
 
-                {/* Chat Button - Only for paid */}
-                {selectedAppointmentForDetails.status === 'paid' && selectedAppointmentForDetails.patientUserId && (
+                {/* Chat Button - after doctor accepts the appointment */}
+                {['accepted', 'payment_pending', 'paid'].includes(selectedAppointmentForDetails.status) && selectedAppointmentForDetails.patientUserId && (
                   <button
                     onClick={() => {
                       setDetailsModalOpen(false);

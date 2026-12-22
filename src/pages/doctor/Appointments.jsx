@@ -661,8 +661,8 @@ export default function DoctorAppointments() {
                               <Eye size={11} className="sm:w-[13px] sm:h-[13px]" />
                             </button>
 
-                            {/* Chat Button - hidden once appointment is completed or cancelled */}
-                            {apt.patientUserId && !['completed', 'cancelled', 'rejected'].includes(apt.status) && (
+                            {/* Chat Button - only after doctor accepts the appointment */}
+                            {apt.patientUserId && ['accepted', 'payment_pending', 'paid'].includes(apt.status) && (
                               <button
                                 onClick={() =>
                                   navigate("/doctor/chat", {
@@ -804,7 +804,7 @@ export default function DoctorAppointments() {
                       >
                         <Eye size={13} /> View
                       </button>
-                      {apt.patientUserId && !['completed', 'cancelled', 'rejected'].includes(apt.status) && (
+                      {apt.patientUserId && ['accepted', 'payment_pending', 'paid'].includes(apt.status) && (
                         <button
                           onClick={() => navigate("/doctor/chat", { state: { selectUserId: apt.patientUserId } })}
                           className="h-8 px-3 bg-white text-brand-dark hover:bg-emerald-50 text-xs border border-brand-primary font-semibold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer"

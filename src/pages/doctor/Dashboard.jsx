@@ -376,7 +376,7 @@ function DashboardContent() {
                     <Video className="h-4 w-4" /> {timeUntilCall}
                   </div>
                 )}
-                {upcomingAppointment.status === 'paid' && (
+                {['accepted', 'payment_pending', 'paid'].includes(upcomingAppointment.status) && (
                   <button
                     onClick={() => navigate(`/doctor/chat?patient=${upcomingAppointment.patientId}`)}
                     className="px-6 py-3 bg-blue-50 hover:bg-blue-100 text-blue-600 text-sm font-bold rounded-xl flex items-center gap-2 transition-all border border-blue-200 cursor-pointer"

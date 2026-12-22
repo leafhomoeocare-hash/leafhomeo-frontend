@@ -61,6 +61,7 @@ export default function Chat() {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [queuedMessages, setQueuedMessages] = useState([]);
   const [currentAppointmentId, setCurrentAppointmentId] = useState(null);
+  const [canSendMessage, setCanSendMessage] = useState(true);
 
   const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -316,6 +317,7 @@ export default function Chat() {
     setIsMobileChatOpen(true);
     setLoadingMessages(true);
     setPagination({ currentPage: 1, totalPages: 1, hasMore: false });
+    setCanSendMessage(true);
     
     // Clear unread count for this contact locally
     setContacts(prev => prev.map(c => c.id === contact.id ? { ...c, unreadCount: 0 } : c));
@@ -328,6 +330,7 @@ export default function Chat() {
       if ((userRole === 'doctor' || userRole === 'patient') && contact.role !== 'admin') {
         const res = await getChatHistoryByAppointments(contact.id);
         if (res.status === 1) {
+          setCanSendMessage(res.canSendMessage !== false);
           setAppointmentConversations(res.data || []);
           // Set current appointment ID to the one marked as isCurrent
           if (res.data && res.data.length > 0) {
@@ -422,7 +425,7 @@ export default function Chat() {
   // Handle sending message
   const handleSendMessage = (e) => {
     if (e) e.preventDefault();
-    if (!newMessage.trim() || !selectedContact) return;
+    if (!newMessage.trim() || !selectedContact || canSendMessage === false) return;
 
     // Stop typing indicator before sending
     if (socketRef.current && isConnected) {
@@ -578,7 +581,7 @@ export default function Chat() {
 
   // Handle file upload
   const handleFileUpload = async () => {
-    if (!selectedFile) return;
+    if (!selectedFile || canSendMessage === false) return;
     
     try {
       setUploadingFile(true);
@@ -1325,6 +1328,16 @@ export default function Chat() {
               </div>
 
               {/* Floating Input Footer Panel */}
+              {canSendMessage === false ? (
+                <div className="p-4 bg-amber-50 border-t border-amber-200 flex items-center justify-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-600 flex-shrink-0"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                  <p className="text-xs font-semibold text-amber-800 text-center">
+                    {userRole === 'patient'
+                      ? "Chat is available only after appointment payment is completed. You can read previous messages."
+                      : "Chat is closed - no active appointment with this patient. It will reopen once you accept a new appointment."}
+                  </p>
+                </div>
+              ) : (
               <form onSubmit={handleSendMessage} className="p-4 bg-white border-t border-slate-100 flex items-center gap-3 relative">
                 <div className="flex-1 flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-1.5 px-4 focus-within:bg-white focus-within:border-brand-primary/40 focus-within:ring-4 focus-within:ring-brand-primary/5 transition-all relative">
                   {/* Attachment button - only for doctors */}
@@ -1430,6 +1443,7 @@ export default function Chat() {
                   )}
                 </button>
               </form>
+              )}
 
               {/* Typing Indicator */}
               {remoteTyping && (

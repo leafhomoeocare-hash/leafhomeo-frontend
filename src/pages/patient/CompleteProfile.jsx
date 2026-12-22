@@ -132,7 +132,11 @@ export default function CompleteProfile() {
           showConfirmButton: false,
           timerProgressBar: true
         }).then(() => {
-          navigate("/patient/dashboard");
+          // If user was redirected here mid-booking, send them back
+          // to the booking page where their draft form is restored
+          const returnUrl = sessionStorage.getItem("booking_return_url");
+          sessionStorage.removeItem("booking_return_url");
+          navigate(returnUrl || "/patient/dashboard");
         });
       } else {
         Swal.fire({

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import PatientLayout from "../../components/PatientLayout";
 import { bookAppointment } from "../../api/appointmentApi";
@@ -14,6 +14,8 @@ import {
   Users
 } from "lucide-react";
 
+const BOOKING_DRAFT_KEY = "booking_draft_any_doctor";
+
 export default function BookAnyDoctor() {
   const navigate = useNavigate();
   const [selectedDate, setSelectedDate] = useState("");
@@ -21,6 +23,29 @@ export default function BookAnyDoctor() {
   const [symptoms, setSymptoms] = useState("");
   const [bookingLoading, setBookingLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  // Restore form data if user returned from completing their profile
+  useEffect(() => {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(BOOKING_DRAFT_KEY) || "null");
+      if (draft) {
+        if (draft.selectedDate) setSelectedDate(draft.selectedDate);
+        if (draft.selectedTime) setSelectedTime(draft.selectedTime);
+        if (draft.symptoms) setSymptoms(draft.symptoms);
+        sessionStorage.removeItem(BOOKING_DRAFT_KEY);
+      }
+    } catch (e) { /* ignore corrupt draft */ }
+  }, []);
+
+  const saveBookingDraft = () => {
+    sessionStorage.setItem(BOOKING_DRAFT_KEY, JSON.stringify({ selectedDate, selectedTime, symptoms }));
+    sessionStorage.setItem("booking_return_url", "/patient/book/any-doctor");
+  };
+
+  const clearBookingDraft = () => {
+    sessionStorage.removeItem(BOOKING_DRAFT_KEY);
+    sessionStorage.removeItem("booking_return_url");
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -40,6 +65,7 @@ export default function BookAnyDoctor() {
         confirmButtonText: "Complete Profile"
       }).then((result) => {
         if (result.isConfirmed) {
+          saveBookingDraft();
           navigate("/patient/complete-profile");
         }
       });
@@ -62,6 +88,7 @@ export default function BookAnyDoctor() {
       const response = await bookAppointment(bookingData);
 
       if (response.status === 1) {
+        clearBookingDraft();
         navigate("/patient/appointments", {
           state: {
             bookingSuccess: true,
@@ -86,6 +113,7 @@ export default function BookAnyDoctor() {
           confirmButtonColor: "#10b981"
         });
         if (result.isConfirmed) {
+          saveBookingDraft();
           navigate("/patient/profile/edit");
         }
       } else if (/profile is not complete/i.test(message)) {
@@ -99,6 +127,7 @@ export default function BookAnyDoctor() {
           confirmButtonColor: "#10b981"
         });
         if (result.isConfirmed) {
+          saveBookingDraft();
           navigate("/patient/complete-profile");
         }
       } else {

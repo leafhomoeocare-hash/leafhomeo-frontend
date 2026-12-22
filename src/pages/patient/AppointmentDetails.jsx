@@ -15,10 +15,12 @@ import {
   CalendarCheck
 } from "lucide-react";
 
+const BOOKING_DRAFT_KEY = "booking_draft_specific_doctor";
+
 export default function AppointmentDetails() {
   const navigate = useNavigate();
   const location = useLocation();
-  const selectedDoctor = location.state?.selectedDoctor;
+  const [selectedDoctor, setSelectedDoctor] = useState(location.state?.selectedDoctor || null);
 
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
@@ -31,11 +33,34 @@ export default function AppointmentDetails() {
   const [loadingDates, setLoadingDates] = useState(false);
   const [currentMonth, setCurrentMonth] = useState(new Date());
 
+  const saveBookingDraft = () => {
+    sessionStorage.setItem(BOOKING_DRAFT_KEY, JSON.stringify({ doctor: selectedDoctor, selectedDate, selectedTime, symptoms }));
+    sessionStorage.setItem("booking_return_url", "/patient/book/doctor");
+  };
+
+  const clearBookingDraft = () => {
+    sessionStorage.removeItem(BOOKING_DRAFT_KEY);
+    sessionStorage.removeItem("booking_return_url");
+  };
+
+  // On mount: restore booking draft (doctor + form fields) if user
+  // returned from completing their profile, else redirect away.
   useEffect(() => {
-    if (!selectedDoctor) {
-      navigate("/patient/doctors");
-    }
-  }, [selectedDoctor, navigate]);
+    if (selectedDoctor) return;
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(BOOKING_DRAFT_KEY) || "null");
+      if (draft?.doctor) {
+        setSelectedDoctor(draft.doctor);
+        if (draft.selectedDate) setSelectedDate(draft.selectedDate);
+        if (draft.selectedTime) setSelectedTime(draft.selectedTime);
+        if (draft.symptoms) setSymptoms(draft.symptoms);
+        sessionStorage.removeItem(BOOKING_DRAFT_KEY);
+        return;
+      }
+    } catch (e) { /* ignore corrupt draft */ }
+    navigate("/patient/doctors");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (selectedDoctor) {
@@ -155,6 +180,7 @@ export default function AppointmentDetails() {
         confirmButtonText: "Complete Profile"
       }).then((result) => {
         if (result.isConfirmed) {
+          saveBookingDraft();
           navigate("/patient/complete-profile");
         }
       });
@@ -178,6 +204,7 @@ export default function AppointmentDetails() {
       const response = await bookAppointment(bookingData);
 
       if (response.status === 1) {
+        clearBookingDraft();
         navigate("/patient/appointments", {
           state: {
             bookingSuccess: true,
@@ -202,6 +229,7 @@ export default function AppointmentDetails() {
           confirmButtonColor: "#10b981"
         });
         if (result.isConfirmed) {
+          saveBookingDraft();
           navigate("/patient/profile/edit");
         }
       } else if (/profile is not complete/i.test(message)) {
@@ -215,6 +243,7 @@ export default function AppointmentDetails() {
           confirmButtonColor: "#10b981"
         });
         if (result.isConfirmed) {
+          saveBookingDraft();
           navigate("/patient/complete-profile");
         }
       } else {

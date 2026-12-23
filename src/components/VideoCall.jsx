@@ -169,6 +169,30 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
     return () => clearInterval(interval);
   }, [room, callState]);
 
+  useEffect(() => {
+    if (!room) return;
+    const handlePageHide = () => {
+      try {
+        room.disconnect();
+      } catch (err) {
+        console.error('Error disconnecting room on page hide:', err);
+      }
+      localTracks.forEach(track => {
+        try {
+          track.stop();
+        } catch (err) {
+          /* track may already be stopped */
+        }
+      });
+    };
+    window.addEventListener('beforeunload', handlePageHide);
+    window.addEventListener('pagehide', handlePageHide);
+    return () => {
+      window.removeEventListener('beforeunload', handlePageHide);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [room, localTracks]);
+
   const initializePreCall = async () => {
     try {
       setCallState('pre-call');
@@ -485,16 +509,27 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
       }
   };
 
+  const finalizeMediaElement = (mediaElement, { muted = false, hidden = false } = {}) => {
+    mediaElement.className = hidden ? 'hidden' : 'w-full h-full object-contain';
+    mediaElement.autoplay = true;
+    mediaElement.playsInline = true;
+    mediaElement.muted = muted;
+    const playPromise = mediaElement.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(err => console.warn('Media autoplay blocked:', err?.message || err));
+    }
+    return mediaElement;
+  };
+
   const attachLocalTrack = (track, container) => {
     console.log("Attaching local track:", track.kind, "to container:", container);
     
     if (container) {
       container.innerHTML = '';
-      const mediaElement = track.attach();
-      mediaElement.className = 'w-full h-full object-contain';
-      if (track.kind === 'audio') {
-        mediaElement.className = 'hidden';
-      }
+      const mediaElement = finalizeMediaElement(track.attach(), {
+        muted: track.kind === 'video',
+        hidden: track.kind === 'audio'
+      });
       container.appendChild(mediaElement);
       console.log("Local track attached successfully");
     } else {
@@ -560,8 +595,7 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
         // Clear existing content
         container.innerHTML = '';
 
-        const mediaElement = track.attach();
-        mediaElement.className = 'w-full h-full object-contain';
+        const mediaElement = finalizeMediaElement(track.attach(), { muted: true });
         container.appendChild(mediaElement);
         console.log("Video track attached successfully");
       } else {
@@ -578,8 +612,7 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
       
       if (container) {
         container.innerHTML = '';
-        const mediaElement = track.attach();
-        mediaElement.className = 'hidden';
+        const mediaElement = finalizeMediaElement(track.attach(), { hidden: true });
         container.appendChild(mediaElement);
         console.log("Audio track attached successfully");
       } else {
@@ -942,17 +975,14 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
       
       if (localVideoTrack && localVideoRef.current) {
         localVideoRef.current.innerHTML = '';
-        const mediaElement = localVideoTrack.attach();
-        mediaElement.className = 'w-full h-full object-contain';
-        mediaElement.muted = true; // Mute local audio to prevent feedback
+        const mediaElement = finalizeMediaElement(localVideoTrack.attach(), { muted: true });
         localVideoRef.current.appendChild(mediaElement);
         console.log("Local video track attached");
       }
       
       if (localAudioTrack && localAudioRef.current) {
         localAudioRef.current.innerHTML = '';
-        const mediaElement = localAudioTrack.attach();
-        mediaElement.className = 'hidden';
+        const mediaElement = finalizeMediaElement(localAudioTrack.attach(), { hidden: true, muted: true });
         localAudioRef.current.appendChild(mediaElement);
         console.log("Local audio track attached");
       }
@@ -971,14 +1001,12 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
           if (track.kind === 'video' && videoContainer && videoContainer.children.length === 0) {
             console.log("Attaching pending video track for participant:", participant.sid);
             videoContainer.innerHTML = '';
-            const mediaElement = track.attach();
-            mediaElement.className = 'w-full h-full object-contain';
+            const mediaElement = finalizeMediaElement(track.attach(), { muted: true });
             videoContainer.appendChild(mediaElement);
           } else if (track.kind === 'audio' && audioContainer && audioContainer.children.length === 0) {
             console.log("Attaching pending audio track for participant:", participant.sid);
             audioContainer.innerHTML = '';
-            const mediaElement = track.attach();
-            mediaElement.className = 'hidden';
+            const mediaElement = finalizeMediaElement(track.attach(), { hidden: true });
             audioContainer.appendChild(mediaElement);
           }
         });
@@ -991,14 +1019,12 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
           if (publication.track.kind === 'video' && videoContainer && videoContainer.children.length === 0) {
             console.log("Attaching video track for participant:", participant.sid);
             videoContainer.innerHTML = '';
-            const mediaElement = publication.track.attach();
-            mediaElement.className = 'w-full h-full object-contain';
+            const mediaElement = finalizeMediaElement(publication.track.attach(), { muted: true });
             videoContainer.appendChild(mediaElement);
           } else if (publication.track.kind === 'audio' && audioContainer && audioContainer.children.length === 0) {
             console.log("Attaching audio track for participant:", participant.sid);
             audioContainer.innerHTML = '';
-            const mediaElement = publication.track.attach();
-            mediaElement.className = 'hidden';
+            const mediaElement = finalizeMediaElement(publication.track.attach(), { hidden: true });
             audioContainer.appendChild(mediaElement);
           }
         }

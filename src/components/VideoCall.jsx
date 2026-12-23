@@ -987,7 +987,7 @@ const VideoCall = ({ appointmentId, onEndCall, userType = 'patient' }) => {
         console.log("Local audio track attached");
       }
     }
-  }, [room, localTracks, callState]);
+  }, [room, localTracks, callState, hasRemoteParticipants, isVideoEnabled]);
 
   // Attach remote participant tracks when refs become available
   useEffect(() => {
